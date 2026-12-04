@@ -21,7 +21,24 @@ Será una aplicación enteramente local con SQLite por ahora.
 
 ## Patron y arquitectura
 
-- Arquitectura limpia, siguiendo la skill de Clean Architecture. @.agents/skills/arquitectura-limpia
+- Los módulos de negocio contienen entidades y reglas de dominio. Las entidades reciben el ID y las fechas como datos de entrada y las reglas compartidas viven en `src/shared/domain`.
+- Expo Router mantiene las rutas y el layout en `src/app`. Las pantallas de ejemplo viven en `src/starter/presentation/pages`.
+- SQLite y las pantallas de garantías están pendientes. La lista de tecnologías describe el stack previsto.
+- La [skill de arquitectura limpia](.agents/skills/arquitectura-limpia/SKILL.md) explica las convenciones del proyecto.
+
+## Verificación
+
+Con Node.js 24, instala las dependencias con `npm ci` y ejecuta:
+
+```sh
+npm run lint
+npm run typecheck
+npm test
+```
+
+Las pruebas unitarias replican la estructura de `src/` dentro de `tests/`. Por ejemplo, `src/warranties/domain/entities/warranty.ts` corresponde a `tests/warranties/domain/entities/warranty.test.ts`. `npm test` ejecuta las pruebas de dominio con el ejecutor nativo de Node.js. `npm run typecheck` verifica también el contrato de tipos de `Settings`.
+
+GitHub Actions ejecuta las mismas verificaciones en cada `push` y al abrir o actualizar un pull request.
 
 ## Procedimiento:
 

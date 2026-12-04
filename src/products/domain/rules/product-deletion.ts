@@ -1,14 +1,15 @@
-import type { Attachment } from '../../../attachments/domain/entities/attachment';
-import type { Claim } from '../../../claims/domain/entities/claim';
-import type { Reminder } from '../../../reminders/domain/entities/reminder';
-import type { Warranty } from '../../../warranties/domain/entities/warranty';
-import type { Product } from '../entities/product';
+import type { AttachmentOwner } from '../../../shared/domain/value-objects/attachment-owner.ts';
+import type { Product } from '../entities/product.ts';
 
 interface ProductDependencies {
-  readonly warranties: readonly Pick<Warranty, 'id' | 'productId'>[];
-  readonly reminders: readonly Pick<Reminder, 'id' | 'warrantyId'>[];
-  readonly claims: readonly Pick<Claim, 'id' | 'warrantyId'>[];
-  readonly attachments: readonly Pick<Attachment, 'id' | 'ownerType' | 'ownerId'>[];
+  readonly warranties: readonly { readonly id: string; readonly productId: string }[];
+  readonly reminders: readonly { readonly id: string; readonly warrantyId: string }[];
+  readonly claims: readonly { readonly id: string; readonly warrantyId: string }[];
+  readonly attachments: readonly {
+    readonly id: string;
+    readonly ownerType: AttachmentOwner;
+    readonly ownerId: string;
+  }[];
 }
 
 export function planProductDeletion(productId: Product['id'], related: ProductDependencies) {
@@ -18,7 +19,7 @@ export function planProductDeletion(productId: Product['id'], related: ProductDe
   const claimIds = new Set(
     related.claims.filter((claim) => warrantyIds.has(claim.warrantyId)).map(({ id }) => id),
   );
-  const owners: Record<Attachment['ownerType'], ReadonlySet<string>> = {
+  const owners: Record<AttachmentOwner, ReadonlySet<string>> = {
     product: new Set([productId]),
     warranty: warrantyIds,
     claim: claimIds,

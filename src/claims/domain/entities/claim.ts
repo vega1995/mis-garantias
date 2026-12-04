@@ -1,7 +1,5 @@
-import type { IdGenerator } from '../../../shared/domain/id-generator';
-import type { IsoDate } from '../../../shared/domain/value-objects/iso-date';
-import { isWarrantyActive, type Warranty } from '../../../warranties/domain/entities/warranty';
-import { WarrantyNotActiveError } from '../errors/warranty-not-active-error';
+import { includesDate, type DateRange, type IsoDate } from '../../../shared/domain/value-objects/iso-date.ts';
+import { WarrantyNotActiveError } from '../errors/warranty-not-active-error.ts';
 
 export type ClaimStatus = 'open' | 'in_progress' | 'resolved' | 'rejected';
 
@@ -18,13 +16,12 @@ export interface Claim {
 }
 
 export function openClaim(
-  input: Omit<Claim, 'id' | 'warrantyId' | 'status' | 'resolvedAt' | 'resolution'>,
-  warranty: Warranty,
-  ids: IdGenerator,
+  input: Omit<Claim, 'warrantyId' | 'status' | 'resolvedAt' | 'resolution'>,
+  warranty: DateRange & { readonly id: string },
 ): Claim {
-  if (!isWarrantyActive(warranty, input.openedAt)) {
+  if (!includesDate(warranty, input.openedAt)) {
     throw new WarrantyNotActiveError();
   }
 
-  return { ...input, id: ids.generate(), warrantyId: warranty.id, status: 'open' };
+  return { ...input, warrantyId: warranty.id, status: 'open' };
 }

@@ -4,10 +4,6 @@ export type IsoDate = string;
 const millisecondsPerDay = 86_400_000;
 const isoDatePattern = /^((?:\d{4}|[+-]\d{6})-\d{2}-\d{2})(T\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(Z|[+-]\d{2}:?\d{2})?)?$/;
 
-export function isDateOnly(value: IsoDate): boolean {
-  return !value.includes('T');
-}
-
 export function dateTime(value: IsoDate): number {
   const [, date, timestamp, zone] = isoDatePattern.exec(value) ?? [];
   const calendarTime = Date.parse(date ?? '');
@@ -56,4 +52,24 @@ export function addDays(value: IsoDate, days: number): IsoDate {
   const date = calendarDate(value);
   const result = new Date(date.getTime() + days * millisecondsPerDay);
   return replaceCalendarDate(value, result);
+}
+
+export interface DateRange {
+  readonly startDate: IsoDate;
+  readonly endDate: IsoDate;
+}
+
+export function includesDate({ startDate, endDate }: DateRange, at: IsoDate): boolean {
+  const time = dateTime(at);
+  if (time < dateTime(startDate)) {
+    return false;
+  }
+
+  const endTime = dateTime(endDate);
+  if (endDate.includes('T')) {
+    return time <= endTime;
+  }
+
+  // Una fecha sin hora incluye el día de vencimiento completo en UTC.
+  return time < endTime + millisecondsPerDay;
 }

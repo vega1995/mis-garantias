@@ -1,5 +1,4 @@
-import type { IdGenerator } from '../../../shared/domain/id-generator';
-import type { IsoDate } from '../../../shared/domain/value-objects/iso-date';
+import type { IsoDate } from '../../../shared/domain/value-objects/iso-date.ts';
 
 export interface Store {
   readonly id: string;
@@ -11,6 +10,6 @@ export interface Store {
   readonly createdAt: IsoDate;
 }
 
-export function createStore(input: Omit<Store, 'id'>, ids: IdGenerator): Store {
-  return { ...input, id: ids.generate() };
+export function createStore(input: Store): Store {
+  return { ...input };
 }

@@ -1,5 +1,4 @@
-import type { IdGenerator } from '../../../shared/domain/id-generator';
-import type { IsoDate } from '../../../shared/domain/value-objects/iso-date';
+import type { IsoDate } from '../../../shared/domain/value-objects/iso-date.ts';
 
 export const systemCategoryNames = ['Electrónica', 'Hogar', 'Electrodomésticos', 'Vehículos'] as const;
 
@@ -13,6 +12,6 @@ export interface Category {
   readonly createdAt: IsoDate;
 }
 
-export function createCategory(input: Omit<Category, 'id'>, ids: IdGenerator): Category {
-  return { ...input, id: ids.generate() };
+export function createCategory(input: Category): Category {
+  return { ...input };
 }

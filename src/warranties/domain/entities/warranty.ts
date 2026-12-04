@@ -1,23 +1,20 @@
-import type { Settings } from '../../../settings/domain/entities/settings';
-import type { IdGenerator } from '../../../shared/domain/id-generator';
 import {
   addDays,
   addMonths,
   dateTime,
-  isDateOnly,
+  includesDate,
+  type DateRange,
   type IsoDate,
-} from '../../../shared/domain/value-objects/iso-date';
+} from '../../../shared/domain/value-objects/iso-date.ts';
 
 export type WarrantyType = 'manufacturer' | 'store' | 'extended';
 
-export interface Warranty {
+export interface Warranty extends DateRange {
   readonly id: string;
   readonly productId: string;
   readonly type: WarrantyType;
   readonly provider: string;
-  readonly startDate: IsoDate;
   readonly durationMonths: number;
-  readonly endDate: IsoDate;
   readonly policyNumber?: string;
   readonly coverage?: string;
   readonly contactPhone?: string;
@@ -27,27 +24,22 @@ export interface Warranty {
   readonly updatedAt: IsoDate;
 }
 
-export function createWarranty(input: Omit<Warranty, 'id' | 'endDate'>, ids: IdGenerator): Warranty {
+export function createWarranty(input: Omit<Warranty, 'endDate'>): Warranty {
+  if (input.durationMonths < 0) {
+    throw new RangeError('La duración de la garantía no puede ser negativa.');
+  }
+
   const endDate = addMonths(input.startDate, input.durationMonths);
-  return { ...input, id: ids.generate(), endDate };
+  return { ...input, endDate };
 }
 
 export function isWarrantyActive(warranty: Warranty, at: IsoDate): boolean {
-  const currentTime = dateTime(at);
-  if (currentTime < dateTime(warranty.startDate)) {
-    return false;
-  }
-
-  if (isDateOnly(warranty.endDate)) {
-    return currentTime < dateTime(addDays(warranty.endDate, 1));
-  }
-
-  return currentTime <= dateTime(warranty.endDate);
+  return includesDate(warranty, at);
 }
 
 export function isWarrantyExpiring(
   warranty: Warranty,
-  settings: Pick<Settings, 'expiringThresholdDays'>,
+  settings: { readonly expiringThresholdDays: number },
   at: IsoDate,
 ): boolean {
   return isWarrantyActive(warranty, at)

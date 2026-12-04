@@ -1,6 +1,6 @@
 import { Platform, StyleSheet, Text, type TextProps } from 'react-native';
 
-import { Fonts, ThemeColor } from '@/shared/presentation/constants/theme';
+import { Fonts, type ThemeColor } from '@/shared/presentation/constants/theme';
 import { useTheme } from '@/shared/presentation/hooks/use-theme';
 
 export type ThemedTextProps = TextProps & {

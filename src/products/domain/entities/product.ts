@@ -1,7 +1,5 @@
-import type { Category } from '../../../categories/domain/entities/category';
-import type { IdGenerator } from '../../../shared/domain/id-generator';
-import type { IsoDate } from '../../../shared/domain/value-objects/iso-date';
-import type { Money } from '../../../shared/domain/value-objects/money';
+import type { IsoDate } from '../../../shared/domain/value-objects/iso-date.ts';
+import type { Money } from '../../../shared/domain/value-objects/money.ts';
 
 /** Raíz del agregado de garantías, reclamos, recordatorios y adjuntos. */
 export interface Product {
@@ -20,10 +18,13 @@ export interface Product {
   readonly updatedAt: IsoDate;
 }
 
-export function createProduct(input: Omit<Product, 'id'>, ids: IdGenerator): Product {
-  return { ...input, id: ids.generate() };
+export function createProduct(input: Product): Product {
+  return { ...input };
 }
 
-export function suggestWarrantyDuration(product: Product, category: Category): number | undefined {
+export function suggestWarrantyDuration(
+  product: Product,
+  category: { readonly id: string; readonly defaultWarrantyMonths: number },
+): number | undefined {
   return category.id === product.categoryId ? category.defaultWarrantyMonths : undefined;
 }

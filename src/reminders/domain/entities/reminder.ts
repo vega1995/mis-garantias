@@ -1,6 +1,4 @@
-import type { IdGenerator } from '../../../shared/domain/id-generator';
-import { addDays, type IsoDate } from '../../../shared/domain/value-objects/iso-date';
-import type { Warranty } from '../../../warranties/domain/entities/warranty';
+import { addDays, type IsoDate } from '../../../shared/domain/value-objects/iso-date.ts';
 
 export type ReminderStatus = 'scheduled' | 'sent' | 'cancelled';
 
@@ -15,12 +13,11 @@ export interface Reminder {
 }
 
 export function createReminder(
-  input: Omit<Reminder, 'id' | 'warrantyId' | 'fireAt'>,
-  warranty: Warranty,
-  ids: IdGenerator,
+  input: Omit<Reminder, 'warrantyId' | 'fireAt'>,
+  warranty: { readonly id: string; readonly endDate: IsoDate },
 ): Reminder {
   const fireAt = addDays(warranty.endDate, -input.offsetDays);
-  return { ...input, id: ids.generate(), warrantyId: warranty.id, fireAt };
+  return { ...input, warrantyId: warranty.id, fireAt };
 }
 
 export function withReminderNotificationId(reminder: Reminder, notificationId: string): Reminder {

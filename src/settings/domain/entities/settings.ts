@@ -1,4 +1,4 @@
-import type { CurrencyCode } from '../../../shared/domain/value-objects/money';
+import type { CurrencyCode } from '../../../shared/domain/value-objects/money.ts';
 
 export type Theme = 'system' | 'light' | 'dark';
 

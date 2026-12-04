@@ -1,7 +1,7 @@
-import type { IdGenerator } from '../../../shared/domain/id-generator';
-import type { IsoDate } from '../../../shared/domain/value-objects/iso-date';
+import type { AttachmentOwner } from '../../../shared/domain/value-objects/attachment-owner.ts';
+import type { IsoDate } from '../../../shared/domain/value-objects/iso-date.ts';
 
-export type AttachmentOwner = 'product' | 'warranty' | 'claim';
+export type { AttachmentOwner } from '../../../shared/domain/value-objects/attachment-owner.ts';
 export type AttachmentKind = 'ticket' | 'invoice' | 'policy' | 'manual' | 'photo';
 
 export interface Attachment {
@@ -16,6 +16,6 @@ export interface Attachment {
   readonly createdAt: IsoDate;
 }
 
-export function createAttachment(input: Omit<Attachment, 'id'>, ids: IdGenerator): Attachment {
-  return { ...input, id: ids.generate() };
+export function createAttachment(input: Attachment): Attachment {
+  return { ...input };
 }

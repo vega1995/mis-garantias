@@ -7,8 +7,8 @@ export interface Money {
 }
 
 export function createMoney(amountCents: number, currency: CurrencyCode): Money {
-  if (!Number.isInteger(amountCents)) {
-    throw new RangeError('El monto debe expresarse en centavos enteros.');
+  if (!Number.isSafeInteger(amountCents)) {
+    throw new RangeError('El monto debe expresarse en centavos enteros dentro del rango seguro.');
   }
 
   return { amountCents, currency };

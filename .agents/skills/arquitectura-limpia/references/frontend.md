@@ -1,30 +1,109 @@
-# Integración frontend con una API
+# Arquitectura limpia en frontend
 
-Esta estructura ilustra un módulo de pagos en el directorio de fuentes del frontend. Adapta las extensiones y nombres al framework del proyecto.
+La presentación usa UI y navegación del framework. La infraestructura puede conectarse a una API HTTP, una base de datos local o servicios del dispositivo según el producto.
 
-```text
-src/payments/
-  domain/
-    entities/
-      payment.entity.ts
-    repositories/
-      payment.repository.ts
-  application/
-    use-cases/
-      list-payments.use-case.ts
-  infrastructure/
-    repositories/
-      http.payment-repository.ts
-  presentation/
-    components/
-      payments-list.tsx
+## Expo Router y aplicaciones locales
+
+- Conserva `src/app/` para rutas, layouts y archivos especiales de Expo Router. Las rutas delegan en pantallas de presentación. Monta los providers desde el layout y define sus contextos fuera del árbol de rutas.
+- En una app local, los contratos usan entidades del dominio. Mantén SQLite, migraciones, mapeo de filas y APIs de Expo en los adaptadores de infraestructura. Los casos de uso administran IDs y fechas a través de los contratos de servicios.
+- Si una acción local cambia varios registros que deben quedar consistentes, ejecuta la escritura con una transacción detrás de un contrato. Verifica la disponibilidad por plataforma de los módulos desde la documentación del SDK instalado.
+
+## Estructura
+
+```
+src/
+  app/                                  # Entrada de la app: App.tsx / main.ts, router, providers globales
+  app.composition.ts                    # Punto de composición (si el proyecto no tiene otro; ver composicion.md)
+  shared/
+    domain/
+      errors/domain.errors.ts           # Mismos errores: ValidationError, ConflictError, NotFoundError (+ UnauthorizedError, NetworkError si aplica)
+      services/<servicio>.ts            # Contratos: Clock, IdGenerator, Storage, Notifier…
+      validators/<regla>.ts             # Funciones puras compartidas (isUuid, isEmail…)
+    infrastructure/
+      http/fetch.http-client.ts         # (opcional) cliente HTTP común + traducción de status → errores de dominio
+      <servicio>/<tecnologia>.<servicio>.ts   # local-storage.storage.ts, system.clock.ts…
+    presentation/
+      components/                       # Componentes UI genéricos sin negocio (Button, Modal…)
+      errors/error-messages.ts          # Traduce errores de dominio a mensajes para el usuario
+  <module>/
+    domain/
+      entities/<entity>.entity.ts       # Igual que en backend
+      repositories/<entity>.repository.ts
+    application/
+      use-cases/<verbo>-<entity>.use-case.ts
+    infrastructure/
+      repositories/http.<entity>-repository.ts       # Implementación contra la API
+      repositories/in-memory.<entity>-repository.ts  # Pruebas, Storybook, modo demo
+      mappers/<entity>.mapper.ts                     # DTO de la API ⇄ entidad
+    presentation/
+      hooks/use-<verbo>-<entity>.ts     # React (Vue: composables/; Angular: facades/ o services/)
+      components/<Entity><Algo>.tsx     # Componentes del módulo (o .vue / .component.ts / .svelte)
+      pages/<Entities>Page.tsx          # Pantallas/rutas (Next: app/ o pages/ delegan aquí)
+      schemas/<verbo>-<entity>.schema.ts  # (opcional) validación de formularios
+tests/ (o src/**/*.test.ts si el framework lo exige; ver nota)
 ```
 
-1. `PaymentsList` solicita los pagos mediante `ListPaymentsUseCase` y muestra la carga, el resultado vacío, el listado o un error. El estado de visualización vive en presentación.
-2. `ListPaymentsUseCase` depende de `PaymentRepository`. Conserva esa separación si la operación coordina reglas o si el módulo ya organiza sus acciones como casos de uso.
-3. `HttpPaymentRepository` implementa el contrato con `GET /payments`. Reutiliza el cliente HTTP del proyecto y transforma la respuesta pública en los datos que consume el caso de uso. Traduce los fallos HTTP o de red para que la UI pueda mostrar un mensaje adecuado.
-4. Conecta el repositorio HTTP al caso de uso cerca del punto de entrada. Por ejemplo, un proveedor de la aplicación puede crear el adaptador y entregar el caso de uso a la pantalla. Si el proyecto usa una factoría del módulo, la ruta o pantalla puede recibir las dependencias desde esa factoría. Respeta el ciclo de vida del framework al crear clientes y repositorios.
+Nota: si el tooling del frontend (Vite, Next, Angular CLI) espera pruebas junto al código, respeta lo que ya use el proyecto; si no hay nada, usa `tests/` espejo como en backend.
 
-Si la pantalla registra un pago, el formulario valida los campos que captura, el adaptador envía el formato acordado con la API y el servidor decide si la operación cumple las reglas de negocio. Un conflicto de referencia del servidor se traduce en un error que la pantalla puede asociar al campo correspondiente.
+## Capas en frontend
 
-Prueba el caso de uso con un repositorio doble, el adaptador con respuestas HTTP controladas y la pantalla a través de la interacción del usuario cuando cambie su comportamiento.
+| Capa | Contiene | Puede importar | Nunca importa |
+| --- | --- | --- | --- |
+| `domain` | Entidades, contratos, errores | `shared/domain` | React/Vue/Angular, `fetch`, axios, `localStorage`, zod |
+| `application` | Casos de uso | `domain`, `shared/domain` | framework, infraestructura, presentación |
+| `infrastructure` | Repos HTTP/storage, mappers, http client | `domain`, `shared/domain`, `fetch`/axios/APIs del navegador | `application`, `presentation` |
+| `presentation` | Hooks, componentes, páginas, mensajes | `application` (casos de uso), `domain` (tipos/errores), framework | `infrastructure` |
+| composición | Instancia todo y lo expone (provider/plugin/DI) | todo | — |
+
+## Contrato de repositorio en frontend
+
+En frontend el servidor suele generar `id` y fechas, así que el contrato recibe los **datos de entrada** y devuelve la **entidad**:
+
+```ts
+export interface <Entity>Repository {
+  findById(id: string): Promise<<Entity> | undefined>;
+  findAll(): Promise<<Entity>[]>;
+  create(data: Create<Entity>Data): Promise<<Entity>>;
+}
+```
+
+Si el frontend genera ids (offline-first), usa el mismo contrato que backend (`save(entity)`) con `IdGenerator`/`Clock`.
+
+## Infraestructura HTTP
+
+- `http.<entity>-repository.ts` → `class Http<Entity>Repository implements <Entity>Repository`.
+- Recibe por constructor `baseUrl` (y opcionalmente un `HttpClient`/`fetch`) — nunca lee `import.meta.env` dentro.
+- Convierte la respuesta con el **mapper** (`<Entity>Mapper.toDomain(dto)`), que usa `<Entity>.create(...)` para que los datos del servidor también pasen las reglas del dominio. Fechas: `new Date(dto.createdAt)`.
+- **Traduce HTTP → errores de dominio** (inverso al `error-handler` del backend):
+
+| Status | Resultado |
+| --- | --- |
+| 400 / 422 | `ValidationError(body.error)` |
+| 404 en `findById` | `undefined` (el caso de uso lanza `NotFoundError`) |
+| 404 en otras operaciones | `NotFoundError(body.error)` |
+| 409 | `ConflictError(body.error)` |
+| 401 / 403 | `UnauthorizedError` (añádelo a `domain.errors.ts` si hace falta) |
+| fallo de red / 5xx | error genérico de infraestructura que presentación muestra como "inténtalo más tarde" |
+
+Si varios repos repiten esa traducción, extráela a `src/shared/infrastructure/http/fetch.http-client.ts` detrás de un contrato `HttpClient` en `shared/domain/services/http-client.ts`.
+
+## Casos de uso en frontend
+
+- Mismas plantillas (`templates/application/`): una clase, `async execute()`, dependencias por constructor.
+- Buscar por id y listar: idénticos al backend.
+- Para crear con un servidor como fuente de verdad, usa `templates/frontend/create.use-case.ts.md`. Para persistencia local, usa la plantilla común `templates/application/create.use-case.ts.md`.
+- Lógica de UI (abrir modales, toasts, navegación) **no** va aquí: va en presentación.
+
+## Presentación
+
+- **Hooks/composables/facades**: única puerta entre UI y casos de uso. Obtienen el caso de uso desde la composición (contexto/inyección), gestionan `loading`/`error`/`data`.
+- **Componentes**: reciben datos y callbacks; no conocen repositorios ni `fetch`.
+- **Páginas**: componen componentes y hooks; las rutas del framework (Next `app/`, Nuxt `pages/`, React Router) solo delegan a `<module>/presentation/pages`.
+- **Errores**: `src/shared/presentation/errors/error-messages.ts` traduce `ValidationError`/`ConflictError`/`NotFoundError`/`UnauthorizedError` a textos en español (equivalente frontend del `error-handler.ts`).
+- **Estado global** (Redux, Zustand, Pinia, NgRx): vive en presentación y llama a casos de uso; nunca contiene reglas de negocio ni hace `fetch` directo.
+
+## Pruebas
+
+- Entidades y casos de uso: mismas plantillas que backend, con repositorio en memoria.
+- Repositorio HTTP: `vi.stubGlobal('fetch', ...)` o un fake de `HttpClient`; verifica URL, método, mapeo y traducción de status.
+- Hooks/componentes: Testing Library del framework con un caso de uso fake inyectado vía provider.
