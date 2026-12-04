@@ -23,7 +23,7 @@ Será una aplicación enteramente local con SQLite por ahora.
 
 - Los módulos de negocio contienen entidades y reglas de dominio. Las entidades reciben el ID y las fechas como datos de entrada y las reglas compartidas viven en `src/shared/domain`.
 - Expo Router mantiene las rutas y el layout en `src/app`. Las pantallas de ejemplo viven en `src/starter/presentation/pages`.
-- SQLite y las pantallas de garantías están pendientes. La lista de tecnologías describe el stack previsto.
+- Los repositorios de cada módulo usan Expo SQLite. `getRepositories()` en `src/app.composition.ts` abre y migra la base local la primera vez que se solicita. Los casos de uso y las pantallas de garantías siguen pendientes.
 - La [skill de arquitectura limpia](.agents/skills/arquitectura-limpia/SKILL.md) explica las convenciones del proyecto.
 
 ## Verificación
@@ -36,7 +36,7 @@ npm run typecheck
 npm test
 ```
 
-Las pruebas unitarias replican la estructura de `src/` dentro de `tests/`. Por ejemplo, `src/warranties/domain/entities/warranty.ts` corresponde a `tests/warranties/domain/entities/warranty.test.ts`. `npm test` ejecuta las pruebas de dominio con el ejecutor nativo de Node.js. `npm run typecheck` verifica también el contrato de tipos de `Settings`.
+Las pruebas replican la estructura de `src/` dentro de `tests/`. `npm test` ejecuta las pruebas de dominio y las pruebas de integración de los repositorios con SQLite en memoria. `npm run typecheck` verifica también el contrato de tipos de `Settings`.
 
 GitHub Actions ejecuta las mismas verificaciones en cada `push` y al abrir o actualizar un pull request.
 
