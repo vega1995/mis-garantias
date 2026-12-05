@@ -33,6 +33,11 @@ Run lint and typecheck before declaring any task done.
 - Import `Link`, `router`, and `useLocalSearchParams` from `expo-router`.
 - Docs: https://docs.expo.dev/router/introduction.md
 
+## Playwright
+
+- Guarda las pruebas, scripts y demás archivos de Playwright en `/playwright`, en la raíz del repositorio.
+- Para los archivos con nombre explícito en el MCP, usa rutas relativas a `/playwright` que empiecen por `artifacts/`, como `artifacts/captura.png`.
+
 ## Building with EAS
 
 Use EAS to build, sign, and submit the app in the cloud (`eas build`, `eas submit`) and to ship over-the-air updates (`eas update`) — no local Xcode or Android Studio required. Run EAS CLI as `bunx eas-cli <command>` in Bun projects, or `npx eas-cli@latest <command>` otherwise; substitute that for bare `eas` in docs examples.

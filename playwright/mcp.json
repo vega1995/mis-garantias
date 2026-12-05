@@ -1,0 +1,11 @@
+{
+  "browser": {
+    "userDataDir": ".browser-profile",
+    "launchOptions": {
+      "channel": "chrome",
+      "headless": true
+    }
+  },
+  "ignoreRoots": true,
+  "outputDir": "artifacts"
+}

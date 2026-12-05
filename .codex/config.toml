@@ -1,0 +1,8 @@
+[mcp_servers.playwright]
+command = "cmd.exe"
+args = ["/d", "/c", "npx", "-y", "@playwright/mcp@latest", "--config", "mcp.json"]
+cwd = 'C:\Users\kevin\Documents\curso-arquitectura\mis-garantias\playwright'
+startup_timeout_sec = 60
+
+[mcp_servers.playwright.env]
+npm_config_cache = "./.npm-cache"
