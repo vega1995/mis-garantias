@@ -9,4 +9,5 @@ export interface Settings {
   readonly notificationsEnabled: boolean;
   readonly theme: Theme;
   readonly expiringThresholdDays: number;
+  readonly defaultWarrantyMonths?: number;
 }

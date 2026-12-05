@@ -8,6 +8,7 @@ export type SettingsRow = {
   notifications_enabled: 0 | 1;
   theme: Settings['theme'];
   expiring_threshold_days: number;
+  default_warranty_months: number | null;
 };
 
 export const SettingsMapper = {
@@ -25,6 +26,7 @@ export const SettingsMapper = {
       notificationsEnabled: row.notifications_enabled === 1,
       theme: row.theme,
       expiringThresholdDays: row.expiring_threshold_days,
+      ...(row.default_warranty_months != null && { defaultWarrantyMonths: row.default_warranty_months }),
     };
   },
 
@@ -41,6 +43,7 @@ export const SettingsMapper = {
       notifications_enabled: settings.notificationsEnabled ? 1 : 0,
       theme: settings.theme,
       expiring_threshold_days: settings.expiringThresholdDays,
+      default_warranty_months: settings.defaultWarrantyMonths ?? null,
     };
   },
 };

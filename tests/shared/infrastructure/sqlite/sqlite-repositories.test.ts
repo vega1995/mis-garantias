@@ -6,14 +6,21 @@ import type { Attachment } from '../../../../src/attachments/domain/entities/att
 import { SQLiteAttachmentRepository } from '../../../../src/attachments/infrastructure/repositories/sqlite.attachment-repository.ts';
 import { SQLiteCategoryRepository } from '../../../../src/categories/infrastructure/repositories/sqlite.category-repository.ts';
 import { SQLiteClaimRepository } from '../../../../src/claims/infrastructure/repositories/sqlite.claim-repository.ts';
+import { CreateAttachmentUseCase } from '../../../../src/attachments/application/use-cases/create-attachment.use-case.ts';
+import { CreateProductUseCase } from '../../../../src/products/application/use-cases/create-product.use-case.ts';
+import { ManagePurchasesUseCase } from '../../../../src/products/application/use-cases/manage-purchases.use-case.ts';
+import { SQLitePurchaseBackup } from '../../../../src/products/infrastructure/repositories/sqlite.purchase-backup.ts';
 import { SQLiteProductRepository } from '../../../../src/products/infrastructure/repositories/sqlite.product-repository.ts';
 import { SQLiteReminderRepository } from '../../../../src/reminders/infrastructure/repositories/sqlite.reminder-repository.ts';
+import { CreateReminderUseCase } from '../../../../src/reminders/application/use-cases/create-reminder.use-case.ts';
 import type { Settings } from '../../../../src/settings/domain/entities/settings.ts';
 import { SQLiteSettingsRepository } from '../../../../src/settings/infrastructure/repositories/sqlite.settings-repository.ts';
 import { createMoney } from '../../../../src/shared/domain/value-objects/money.ts';
 import type { SQLiteConnection } from '../../../../src/shared/infrastructure/sqlite/sqlite-connection.ts';
 import { migrateSQLite } from '../../../../src/shared/infrastructure/sqlite/sqlite-schema.ts';
 import { SQLiteStoreRepository } from '../../../../src/stores/infrastructure/repositories/sqlite.store-repository.ts';
+import { CreateStoreUseCase } from '../../../../src/stores/application/use-cases/create-store.use-case.ts';
+import { CreateWarrantyUseCase } from '../../../../src/warranties/application/use-cases/create-warranty.use-case.ts';
 import { SQLiteWarrantyRepository } from '../../../../src/warranties/infrastructure/repositories/sqlite.warranty-repository.ts';
 
 const date = '2026-03-01T10:15:00-06:00';
@@ -134,6 +141,43 @@ async function setup(t: TestContext) {
     warranties: new SQLiteWarrantyRepository(db),
   };
 }
+
+test('extiende la cobertura, traslada los avisos y restaura la compra desde su respaldo', async (t) => {
+  const repositories = await setup(t);
+  const { db, attachments, categories, stores, products, warranties, reminders } = repositories;
+  await categories.save(category);
+  let sequence = 0;
+  const ids = { generate: () => String(++sequence) };
+  const purchases = new ManagePurchasesUseCase(repositories, {
+    product: new CreateProductUseCase(products, categories, stores, ids),
+    store: new CreateStoreUseCase(stores, ids),
+    warranty: new CreateWarrantyUseCase(warranties, products, categories, ids),
+    reminder: new CreateReminderUseCase(reminders, warranties, ids),
+    receipt: new CreateAttachmentUseCase(attachments, ids),
+  });
+  const input = { name: 'Computadora', store: 'Tienda', date: '2026-01-31', amountCents: 10000,
+    currency: 'HNL', categoryId: category.id, months: 1, offsets: [7, 30] };
+  const saved = await purchases.register(input, date);
+  const extended = await purchases.extend(saved.id, { months: 3, policy: 'Póliza local' }, date);
+  assert.equal(extended.endDate, '2026-05-28');
+  assert.deepEqual((await reminders.findByWarrantyId(extended.id)).map((item) => item.fireAt).sort(),
+    ['2026-04-28', '2026-05-21']);
+  assert.equal((await reminders.findAll()).filter((item) => item.status === 'cancelled').length, 2);
+  await assert.rejects(purchases.extend(saved.id, { months: 6, policy: 'Otra póliza' }, date), RangeError);
+  await purchases.setReminder(saved.id, 7, false, date);
+  assert.equal((await reminders.findAll()).filter((item) => item.status === 'scheduled').length, 1);
+
+  const backup = new SQLitePurchaseBackup(db);
+  const stored = await products.findById(saved.id);
+  const snapshot = await backup.export();
+  await products.deleteById(saved.id);
+  assert.equal((await purchases.list()).products.length, 0);
+  await backup.restore(snapshot);
+  assert.deepEqual(await products.findById(saved.id), stored);
+  assert.equal((await purchases.list()).warranties.length, 2);
+  await assert.rejects(backup.restore(JSON.stringify({ version: 1, records: {} })));
+  assert.deepEqual(await products.findById(saved.id), stored);
+});
 
 test('guarda y actualiza productos, categorías y tiendas sin duplicar registros', async (t) => {
   const { db, categories, stores, products } = await setup(t);

@@ -37,6 +37,13 @@ export function isWarrantyActive(warranty: Warranty, at: IsoDate): boolean {
   return includesDate(warranty, at);
 }
 
+export function lastCoverage(warranties: readonly Warranty[]): Warranty | undefined {
+  return warranties.filter((warranty) => !warranty.isArchived).reduce<Warranty | undefined>(
+    (last, current) => !last || dateTime(current.endDate) >= dateTime(last.endDate) ? current : last,
+    undefined,
+  );
+}
+
 export function isWarrantyExpiring(
   warranty: Warranty,
   settings: { readonly expiringThresholdDays: number },

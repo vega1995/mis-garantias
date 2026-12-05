@@ -128,9 +128,16 @@ export async function migrateSQLite(db: SQLiteConnection): Promise<void> {
     switch (version?.user_version) {
       case 0:
         await db.execAsync(initialSchema);
-        await db.execAsync('PRAGMA user_version = 1');
-        break;
+        // Una base nueva también recibe las migraciones posteriores al esquema inicial.
+        // falls through
       case 1:
+        await db.execAsync(`
+          ALTER TABLE settings ADD COLUMN default_warranty_months INTEGER
+            CHECK (default_warranty_months BETWEEN 0 AND 120);
+          PRAGMA user_version = 2;
+        `);
+        break;
+      case 2:
         break;
       default:
         throw new Error(`Versión de SQLite de Mis Garantías no compatible: ${version?.user_version}`);
